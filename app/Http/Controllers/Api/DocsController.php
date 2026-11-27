@@ -9,6 +9,8 @@ use Illuminate\Http\Response;
 
 class DocsController extends Controller
 {
+    private static ?string $contents = null;
+
     /**
      * Serve the OpenAPI specification as JSON.
      */
@@ -18,10 +20,11 @@ class DocsController extends Controller
 
         abort_unless(is_file($path), 404, 'OpenAPI specification not found.');
 
-        return response(
-            (string) file_get_contents($path),
-            Response::HTTP_OK,
-            ['Content-Type' => 'application/json']
-        );
+        self::$contents ??= (string) file_get_contents($path);
+
+        return response(self::$contents, Response::HTTP_OK, [
+            'Content-Type' => 'application/json',
+            'Cache-Control' => 'public, max-age=300',
+        ]);
     }
 }

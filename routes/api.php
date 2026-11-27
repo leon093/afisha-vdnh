@@ -16,9 +16,11 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/events', [EventController::class, 'index'])->name('api.events.index');
-Route::get('/events/{event}', [EventController::class, 'show'])->name('api.events.show');
+Route::middleware('throttle:60,1')->group(function (): void {
+    Route::get('/events', [EventController::class, 'index'])->name('api.events.index');
+    Route::get('/events/{event}', [EventController::class, 'show'])->name('api.events.show');
 
-Route::get('/categories', [CategoryController::class, 'index'])->name('api.categories.index');
+    Route::get('/categories', [CategoryController::class, 'index'])->name('api.categories.index');
 
-Route::get('/openapi.json', DocsController::class)->name('api.docs');
+    Route::get('/openapi.json', DocsController::class)->name('api.docs');
+});

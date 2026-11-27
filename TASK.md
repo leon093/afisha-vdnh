@@ -71,7 +71,8 @@ Git-репозиторий готов к push на GitHub (`.gitignore` Laravel)
 - [x] CMS Orchid: CRUD событий и категорий, фильтры, публикация, автогенерация уникальных slug, меню, права `platform.afisha.*`.
 - [x] Сидинг: 10 категорий, 45 событий (даты относительно текущей даты), администратор CMS; идемпотентно.
 - [x] OpenAPI 3.0.3: `docs/openapi.json`, все `$ref` валидны, отдаётся приложением.
-- [x] Тесты: `php artisan test` — 12 passed (77 assertions).
+- [x] Тесты: `php artisan test` — 14 passed (83 assertions).
+- [x] Оптимизация: индексы `event_id/category_id` и `is_published/ends_at`, диапазонные фильтры дат вместо `whereDate`, одна проверка категорий, batch-сидер (5 запросов вместо 91), throttle API, устранён дубль CORS в OSPanel.
 - [x] Smoke-проверка: API 200/422/404, вход и CRUD в Orchid, публикация события через CMS видна в API.
 - [ ] Публикация на GitHub — ожидает подтверждения разработчика (коммит/push не выполнялись).
 

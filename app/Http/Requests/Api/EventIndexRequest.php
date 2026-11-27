@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api;
 
+use App\Models\Category;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class EventIndexRequest extends FormRequest
 {
@@ -26,7 +28,7 @@ class EventIndexRequest extends FormRequest
     {
         return [
             'categories' => ['sometimes', 'array', 'max:20'],
-            'categories.*' => ['string', 'exists:categories,slug'],
+            'categories.*' => ['string', 'distinct'],
             'date_from' => ['sometimes', 'date_format:Y-m-d'],
             'date_to' => [
                 'sometimes',
@@ -36,6 +38,32 @@ class EventIndexRequest extends FormRequest
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            if ($validator->errors()->isNotEmpty()) {
+                return;
+            }
+
+            $slugs = $this->input('categories', []);
+
+            if (! is_array($slugs) || $slugs === []) {
+                return;
+            }
+
+            $existing = Category::query()
+                ->whereIn('slug', $slugs)
+                ->pluck('slug')
+                ->all();
+
+            foreach ($slugs as $index => $slug) {
+                if (! in_array($slug, $existing, true)) {
+                    $validator->errors()->add("categories.$index", "Категория «{$slug}» не найдена.");
+                }
+            }
+        });
     }
 
     /**

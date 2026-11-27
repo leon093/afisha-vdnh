@@ -19,11 +19,19 @@ class PlatformScreen extends Screen
      */
     public function query(): iterable
     {
+        $eventMetrics = Event::query()
+            ->where('is_published', true)
+            ->selectRaw(
+                'COUNT(*) as published, SUM(CASE WHEN ends_at >= ? THEN 1 ELSE 0 END) as upcoming',
+                [now()->startOfDay()]
+            )
+            ->first();
+
         return [
             'metrics' => [
-                'events' => (string) Event::published()->count(),
-                'upcoming' => (string) Event::published()->activeFrom(now())->count(),
-                'categories' => (string) Category::count(),
+                'events' => (string) ($eventMetrics?->published ?? 0),
+                'upcoming' => (string) ($eventMetrics?->upcoming ?? 0),
+                'categories' => (string) Category::query()->count(),
             ],
         ];
     }

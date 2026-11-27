@@ -23,3 +23,10 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+# OSPanel/Apache adds a global CORS header for every response.
+# Remove it here so API responses contain exactly one header added by Laravel.
+<IfModule mod_headers.c>
+    Header unset Access-Control-Allow-Origin
+</IfModule>
+

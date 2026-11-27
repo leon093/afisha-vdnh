@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Event;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class EventSeeder extends Seeder
 {
@@ -527,14 +528,16 @@ class EventSeeder extends Seeder
     {
         $categories = Category::query()->pluck('id', 'slug');
         $today = CarbonImmutable::now()->startOfDay();
+        $now = CarbonImmutable::now();
 
-        foreach (self::EVENTS as $data) {
-            $startsAt = $today
-                ->addDays($data['offset_days'])
-                ->setTimeFromTimeString($data['time'] ?? '10:00');
-            $event = Event::updateOrCreate(
-                ['slug' => $data['slug']],
-                [
+        DB::transaction(function () use ($categories, $today, $now): void {
+            $rows = collect(self::EVENTS)->map(function (array $data) use ($today, $now): array {
+                $startsAt = $today
+                    ->addDays($data['offset_days'])
+                    ->setTimeFromTimeString($data['time'] ?? '10:00');
+
+                return [
+                    'slug' => $data['slug'],
                     'title' => $data['title'],
                     'description' => $data['description'],
                     'venue' => $data['venue'],
@@ -543,14 +546,38 @@ class EventSeeder extends Seeder
                     'price_from' => $data['price_from'] ?? null,
                     'image_url' => 'https://picsum.photos/seed/'.$data['slug'].'/1200/800',
                     'is_published' => $data['is_published'] ?? true,
-                ]
-            );
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            })->all();
 
-            $event->categories()->sync(
-                collect($data['categories'])
-                    ->map(fn (string $slug): int => $categories[$slug])
-                    ->all()
-            );
-        }
+            Event::upsert($rows, ['slug'], [
+                'title', 'description', 'venue', 'starts_at', 'ends_at',
+                'price_from', 'image_url', 'is_published', 'updated_at',
+            ]);
+
+            $eventIds = Event::query()
+                ->whereIn('slug', array_column($rows, 'slug'))
+                ->pluck('id', 'slug');
+
+            $pivot = [];
+
+            foreach (self::EVENTS as $data) {
+                foreach ($data['categories'] as $slug) {
+                    $pivot[] = [
+                        'event_id' => $eventIds[$data['slug']],
+                        'category_id' => $categories[$slug],
+                    ];
+                }
+            }
+
+            DB::table('category_event')
+                ->whereIn('event_id', $eventIds->values()->all())
+                ->delete();
+
+            if ($pivot !== []) {
+                DB::table('category_event')->insert($pivot);
+            }
+        });
     }
 }

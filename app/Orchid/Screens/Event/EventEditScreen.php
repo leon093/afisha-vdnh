@@ -131,16 +131,22 @@ class EventEditScreen extends Screen
             (string) ($data['slug'] ?? '') ?: $data['title'],
             $event
         );
-        $data['is_published'] = $request->boolean('event.is_published');
+        $data['is_published'] = $request->exists('event.is_published')
+            ? $request->boolean('event.is_published')
+            : $event->is_published;
         $data['price_from'] = filled($data['price_from'] ?? null) ? (int) $data['price_from'] : null;
         $data['image_url'] = ($data['image_url'] ?? null) ?: null;
         $data['venue'] = ($data['venue'] ?? null) ?: null;
 
+        $hasCategories = $request->exists('event.categories');
         $categories = $data['categories'] ?? [];
         unset($data['categories']);
 
         $event->fill($data)->save();
-        $event->categories()->sync($categories);
+
+        if ($hasCategories) {
+            $event->categories()->sync((array) $categories);
+        }
 
         Toast::info('Событие сохранено.');
 

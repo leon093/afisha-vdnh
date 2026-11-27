@@ -6,11 +6,17 @@ namespace App\Orchid\Filters;
 
 use App\Models\Category;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Orchid\Filters\Filter;
 use Orchid\Screen\Fields\Select;
 
 class CategoryFilter extends Filter
 {
+    /**
+     * @var Collection<int, Category>|null
+     */
+    private ?Collection $categories = null;
+
     /**
      * The displayable name of the filter.
      */
@@ -35,7 +41,7 @@ class CategoryFilter extends Filter
     public function run(Builder $builder): Builder
     {
         return $builder->whereHas('categories', function (Builder $query): void {
-            $query->where('slug', $this->request->get('category'));
+            $query->where('categories.slug', $this->request->get('category'));
         });
     }
 
@@ -48,7 +54,7 @@ class CategoryFilter extends Filter
     {
         return [
             Select::make('category')
-                ->fromModel(Category::class, 'name', 'slug')
+                ->options($this->categories()->pluck('name', 'slug')->all())
                 ->empty('Все категории')
                 ->value($this->request->get('category'))
                 ->title('Категория'),
@@ -60,6 +66,19 @@ class CategoryFilter extends Filter
      */
     public function value(): string
     {
-        return $this->name().': '.(Category::where('slug', $this->request->get('category'))->value('name') ?? '—');
+        $name = $this->categories()
+            ->firstWhere('slug', $this->request->get('category'))?->name;
+
+        return $this->name().': '.($name ?? '—');
+    }
+
+    /**
+     * @return Collection<int, Category>
+     */
+    private function categories(): Collection
+    {
+        return $this->categories ??= Category::query()
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug']);
     }
 }

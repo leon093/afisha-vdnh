@@ -16,16 +16,24 @@ trait GeneratesUniqueSlug
      */
     protected function uniqueSlug(string $modelClass, string $source, ?Model $ignore = null): string
     {
-        $slug = Str::slug($source);
-        $slug = $slug !== '' ? $slug : Str::lower(Str::random(8));
-        $base = $slug;
+        $base = Str::slug($source);
+        $base = $base !== '' ? $base : Str::lower(Str::random(8));
+
+        $query = $modelClass::query()->where(function ($query) use ($base): void {
+            $query->where('slug', $base)
+                ->orWhere('slug', 'like', $base.'-%');
+        });
+
+        if ($ignore?->exists) {
+            $query->whereKeyNot($ignore->getKey());
+        }
+
+        $taken = $query->pluck('slug')->all();
+
+        $slug = $base;
         $suffix = 2;
 
-        while ($modelClass::query()
-            ->where('slug', $slug)
-            ->when($ignore?->exists, fn ($query) => $query->whereKeyNot($ignore->getKey()))
-            ->exists()
-        ) {
+        while (in_array($slug, $taken, true)) {
             $slug = $base.'-'.$suffix++;
         }
 

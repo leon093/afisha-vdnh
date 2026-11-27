@@ -130,6 +130,15 @@ class EventApiTest extends TestCase
             ->assertJsonValidationErrors('date_to');
     }
 
+    public function test_it_rejects_duplicate_categories(): void
+    {
+        $this->category('vystavki', 'Выставки');
+
+        $this->getJson('/api/events?categories[]=vystavki&categories[]=vystavki')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('categories.0');
+    }
+
     public function test_it_validates_query_parameters(): void
     {
         $this->getJson('/api/events?date_from=2026-12-10&date_to=2026-12-01')

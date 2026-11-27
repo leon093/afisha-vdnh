@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Database\Factories\EventFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -116,7 +117,7 @@ class Event extends Model
     public function scopeInCategories(Builder $query, array $slugs): Builder
     {
         return $query->whereHas('categories', function (Builder $query) use ($slugs): void {
-            $query->whereIn('slug', $slugs);
+            $query->whereIn('categories.slug', $slugs);
         });
     }
 
@@ -125,7 +126,11 @@ class Event extends Model
      */
     public function scopeActiveFrom(Builder $query, CarbonInterface|string $date): Builder
     {
-        return $query->whereDate('ends_at', '>=', $date);
+        return $query->where(
+            'ends_at',
+            '>=',
+            CarbonImmutable::parse($date)->setTimezone(config('app.timezone'))->startOfDay()
+        );
     }
 
     /**
@@ -133,6 +138,10 @@ class Event extends Model
      */
     public function scopeActiveUntil(Builder $query, CarbonInterface|string $date): Builder
     {
-        return $query->whereDate('starts_at', '<=', $date);
+        return $query->where(
+            'starts_at',
+            '<=',
+            CarbonImmutable::parse($date)->setTimezone(config('app.timezone'))->endOfDay()
+        );
     }
 }
