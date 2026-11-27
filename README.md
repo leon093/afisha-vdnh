@@ -7,7 +7,7 @@ Backend-приложение афиши событий ВДНХ: публичн�
 ## Стек
 
 - PHP 8.2+ (проверено на PHP 8.3)
-- Laravel 11
+- Laravel 13
 - Orchid Platform 14 (админ-CMS)
 - SQLite по умолчанию (легко переключить на MySQL/PostgreSQL через `.env`)
 - PHPUnit 11

@@ -2,7 +2,7 @@
 
 ## План решения
 
-**Стек:** PHP 8.3, Laravel 11, Orchid Platform 14 (админ-CMS), SQLite (портативный запуск; конфиг под MySQL/PostgreSQL в `.env`), PHPUnit 11.
+**Стек:** PHP 8.3, Laravel 13, Orchid Platform 14 (админ-CMS), SQLite (портативный запуск; конфиг под MySQL/PostgreSQL в `.env`), PHPUnit 11.
 
 ### 1. Схема данных
 
@@ -72,6 +72,7 @@ Git-репозиторий готов к push на GitHub (`.gitignore` Laravel)
 - [x] Сидинг: 10 категорий, 45 событий (даты относительно текущей даты), администратор CMS; идемпотентно.
 - [x] OpenAPI 3.0.3: `docs/openapi.json`, все `$ref` валидны, отдаётся приложением.
 - [x] Тесты: `php artisan test` — 14 passed (83 assertions).
+- [x] Апгрейд Laravel 11 → **13.44.1** (Orchid 14.53 поддерживает Laravel 13); тесты, миграции, сидинг и Orchid проверены после апгрейда.
 - [x] Оптимизация: индексы `event_id/category_id` и `is_published/ends_at`, диапазонные фильтры дат вместо `whereDate`, одна проверка категорий, batch-сидер (5 запросов вместо 91), throttle API, устранён дубль CORS в OSPanel.
 - [x] Smoke-проверка: API 200/422/404, вход и CRUD в Orchid, публикация события через CMS видна в API.
 - [ ] Публикация на GitHub — ожидает подтверждения разработчика (коммит/push не выполнялись).
