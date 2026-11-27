@@ -73,6 +73,7 @@ Git-репозиторий готов к push на GitHub (`.gitignore` Laravel)
 - [x] OpenAPI 3.0.3: `docs/openapi.json`, все `$ref` валидны, отдаётся приложением.
 - [x] Тесты: `php artisan test` — 14 passed (83 assertions).
 - [x] Апгрейд Laravel 11 → **13.44.1** (Orchid 14.53 поддерживает Laravel 13); тесты, миграции, сидинг и Orchid проверены после апгрейда.
+- [x] Docker: backend (PHP 8.3 + Apache) и frontend (Node 22 → nginx), `compose.yaml`, `Makefile`, `.env.docker.example`; `docker compose config` валиден.
 - [x] Оптимизация: индексы `event_id/category_id` и `is_published/ends_at`, диапазонные фильтры дат вместо `whereDate`, одна проверка категорий, batch-сидер (5 запросов вместо 91), throttle API, устранён дубль CORS в OSPanel.
 - [x] Smoke-проверка: API 200/422/404, вход и CRUD в Orchid, публикация события через CMS видна в API.
 - [ ] Публикация на GitHub — ожидает подтверждения разработчика (коммит/push не выполнялись).

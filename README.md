@@ -272,6 +272,87 @@ tests/Feature/Api/             # feature-тесты API
 TASK.md                        # план решения + ТЗ
 ```
 
+## Docker (backend + frontend)
+
+Оба проекта можно поднять одной командой из этой папки. Нужны запущенный
+Docker Desktop / Docker daemon и GNU Make в `PATH` (`make --version`).
+На Windows без GNU Make используйте команды `docker compose` напрямую.
+
+```bash
+cd C:\OSPanel\home\afisha-vdnh
+make up
+```
+
+- Backend: http://localhost:8000
+- Frontend: http://localhost:8080
+
+`make up` создаёт `.env.docker` из `.env.docker.example` (если файла нет),
+собирает образы и запускает контейнеры. Backend при старте выполняет
+`migrate --force`, а при `SEED_ON_START=true` — `db:seed` **один раз** на
+volume: после успешного сидинга создаётся маркер `storage/app/.seeded`,
+поэтому перезапуск контейнера не сбрасывает пароль администратора и не
+пересчитывает даты событий. Повторный сидинг — `make seed` (или удаление
+volume через `make clean`).
+
+Frontend — отдельный репозиторий. По умолчанию Makefile ищет его рядом:
+
+```text
+C:\OSPanel\home\afisha-vdnh
+C:\OSPanel\home\afisha-vdnh-frontend
+```
+
+Если папка называется иначе, передайте путь:
+
+```bash
+make up FRONTEND_DIR=C:\path\to\afisha-vdnh-frontend
+```
+
+Полезные команды:
+
+```bash
+make config          # проверить итоговый Compose-конфиг
+make build           # пересобрать образы
+make logs            # логи
+make ps              # статус
+make migrate         # миграции
+make seed            # сидинг
+make shell-backend   # shell в контейнере backend
+make down            # остановить
+make clean           # остановить и удалить volume с SQLite
+```
+
+Если Docker Hub недоступен, можно подставить образы из внутреннего registry
+через build args:
+
+```bash
+PHP_IMAGE=registry.example/php:8.3-apache \
+COMPOSER_IMAGE=registry.example/composer:2 \
+NODE_IMAGE=registry.example/node:22-alpine \
+NGINX_IMAGE=registry.example/nginx:1.27-alpine \
+NPM_REGISTRY=https://registry.example/npm/ \
+make build
+```
+
+Если Docker-сеть не может стабильно достучаться до `registry.npmjs.org`,
+для сборки frontend можно использовать публичное зеркало:
+
+```bash
+NPM_REGISTRY=https://registry.npmmirror.com make up
+```
+
+Docker-схема:
+
+- `backend` — PHP 8.3 + Apache, Laravel 13, SQLite в named volume
+  `backend-storage` (`storage/app/database.sqlite`); зависимости ставятся
+  в отдельной build-стадии, в runtime остаётся только `vendor`;
+- `frontend` — multi-stage Node 22 → nginx, статика Vite, gzip и proxy `/api/`
+  на `backend:80`;
+- браузер работает с `/api` на `localhost:8080`, поэтому CORS не нужен;
+- frontend ждёт healthcheck backend, поэтому не отдаёт 502 во время миграций.
+
+Перед деплоем смените `APP_KEY`, `ADMIN_PASSWORD` и `APP_DEBUG` в
+`.env.docker`.
+
 ## Публикация на GitHub
 
 ```bash
